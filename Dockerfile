@@ -1,5 +1,6 @@
 # ==============================================================================
-# Unified Production Dockerfile (Frontend + Backend) for Render & Cloud Deploy
+# Unified Production Dockerfile (Frontend + Backend)
+# Optimized for Hugging Face Spaces (Port 7860, Free 16GB RAM) & Docker
 # ==============================================================================
 # Stage 1: Build React Frontend
 FROM node:22-alpine AS frontend-builder
@@ -14,9 +15,12 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV PORT=8000
+ENV PORT=7860
 ENV YOLO_WEIGHTS_PATH=/app/best.pt
 ENV FRONTEND_DIST_DIR=/app/frontend/dist
+ENV YOLO_CONFIG_DIR=/tmp/Ultralytics
+ENV HF_HOME=/tmp/huggingface
+ENV MPLCONFIGDIR=/tmp/matplotlib
 
 WORKDIR /app
 
@@ -27,21 +31,27 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libgl1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python dependencies
-COPY backend/requirements.txt ./backend/requirements.txt
+# Install CPU-only PyTorch first (avoids ~2.5GB of unused CUDA packages)
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r backend/requirements.txt
+    pip install --no-cache-dir torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+# Install remaining backend dependencies
+COPY backend/requirements.txt ./backend/requirements.txt
+RUN pip install --no-cache-dir -r backend/requirements.txt
 
 # Copy trained weights, backend code, and built frontend
 COPY best.pt /app/best.pt
 COPY backend/app /app/backend/app
 COPY --from=frontend-builder /frontend/dist /app/frontend/dist
 
+# Ensure storage directory exists and is writable by non-root UID 1000 (HF Spaces)
+RUN mkdir -p /app/backend/storage && chmod -R 777 /app/backend/storage /tmp
+
 WORKDIR /app/backend
 
-EXPOSE 8000
+EXPOSE 7860
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=45s --retries=3 \
     CMD curl -f http://localhost:${PORT}/health || exit 1
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]

@@ -1,3 +1,13 @@
+---
+title: Multimodal Plastic Pollution Detection
+emoji: 🌊
+colorFrom: green
+colorTo: emerald
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 🌊 Multimodal Plastic Pollution Detection System
 
 An AI-powered environmental monitoring platform combining **YOLOv8s** object detection, **ByteTrack** multi-object video tracking, **Detection-Confidence Heatmaps (XAI)**, and **OpenAI CLIP (ViT-B/32)** vision-language search to detect, classify, and analyze plastic pollution across images and videos.
