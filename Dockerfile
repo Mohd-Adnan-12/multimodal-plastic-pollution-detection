@@ -15,7 +15,9 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV PORT=7860
+ENV PORT=8000
+ENV MALLOC_ARENA_MAX=2
+ENV OMP_NUM_THREADS=1
 ENV YOLO_WEIGHTS_PATH=/app/best.pt
 ENV FRONTEND_DIST_DIR=/app/frontend/dist
 ENV YOLO_CONFIG_DIR=/tmp/Ultralytics
@@ -39,8 +41,8 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY backend/requirements.txt ./backend/requirements.txt
 RUN pip install --no-cache-dir -r backend/requirements.txt
 
-# Copy trained weights, backend code, and built frontend
-COPY best.pt /app/best.pt
+# Download trained weights from GitHub release/main, copy backend code, and built frontend
+RUN curl -fsSL https://github.com/Mohd-Adnan-12/multimodal-plastic-pollution-detection/raw/main/best.pt -o /app/best.pt
 COPY backend/app /app/backend/app
 COPY --from=frontend-builder /frontend/dist /app/frontend/dist
 
@@ -49,9 +51,9 @@ RUN mkdir -p /app/backend/storage && chmod -R 777 /app/backend/storage /tmp
 
 WORKDIR /app/backend
 
-EXPOSE 7860
+EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=45s --retries=3 \
     CMD curl -f http://localhost:${PORT}/health || exit 1
 
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-7860} --workers 1"]
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]

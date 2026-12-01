@@ -52,7 +52,6 @@ from app.schemas import (
 from app.services.yolo_service import yolo_service
 from app.services.clip_service import clip_service
 from app.services.video_service import video_task_manager
-from app.services.nlp_service import nlp_service
 from app.services.report_service import (
     generate_csv_report,
     generate_json_report,
@@ -430,6 +429,7 @@ def download_extracted_frames(analysis_id: str):
 # =====================================================================
 @app.post("/api/v1/text/analyze", response_model=TextAnalysisResult, tags=["Text Analysis (NLP)"])
 def analyze_text(request: TextAnalysisRequest, db: Session = Depends(get_db)):
+    from app.services.nlp_service import nlp_service
     analysis_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
     res = nlp_service.analyze(request.text)

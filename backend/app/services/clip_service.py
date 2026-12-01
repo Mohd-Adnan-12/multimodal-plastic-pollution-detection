@@ -9,7 +9,6 @@ from typing import List, Dict, Any, Optional
 import numpy as np
 import torch
 from PIL import Image
-from transformers import CLIPProcessor, CLIPModel
 
 
 EXPERT_PROMPTS = [
@@ -26,8 +25,8 @@ class ClipMultimodalService:
     def __init__(self, model_id: str = "openai/clip-vit-base-patch32"):
         self.model_id = model_id
         self.device = self._detect_device()
-        self.model: Optional[CLIPModel] = None
-        self.processor: Optional[CLIPProcessor] = None
+        self.model: Optional[Any] = None
+        self.processor: Optional[Any] = None
         self._load_error: Optional[str] = None
 
     @staticmethod
@@ -43,6 +42,7 @@ class ClipMultimodalService:
         if self.model is not None and self.processor is not None:
             return True
         try:
+            from transformers import CLIPProcessor, CLIPModel
             print(f"[CLIPService] Loading {self.model_id} on '{self.device}'...")
             self.model = CLIPModel.from_pretrained(self.model_id).to(self.device)
             self.model.eval()
